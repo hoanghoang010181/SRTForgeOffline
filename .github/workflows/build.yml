@@ -5,11 +5,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare
+      - name: Prepare project
         run: |
           unzip -o SRTForgeOfflineV2.zip
-          sed -i '/packagingOptions/d;/aaptOptions/d;/enableUncompressedNativeLibs/d' SRTForgeOfflineV2/app/build.gradle SRTForgeOfflineV2/gradle.properties
           git clone --depth 1 https://github.com/ggml-org/whisper.cpp SRTForgeOfflineV2/app/src/main/cpp/whisper.cpp
+          sed -i '/enableUncompressedNativeLibs/d' SRTForgeOfflineV2/gradle.properties
+          cat > SRTForgeOfflineV2/app/build.gradle <<'EOF'
+          plugins { id "com.android.application" }
+          android {
+              namespace "com.srtforge.offline"
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.srtforge.offline"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 2
+                  versionName "2.0"
+                  ndk { abiFilters "arm64-v8a" }
+                  externalNativeBuild { cmake { cppFlags "-O3" } }
+              }
+              externalNativeBuild { cmake { path "src/main/cpp/CMakeLists.txt" } }
+              androidResources { noCompress += ["bin", "onnx", "model"] }
+              buildTypes {
+                  release { minifyEnabled false }
+                  debug { minifyEnabled false }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation "androidx.appcompat:appcompat:1.7.0"
+              implementation "com.google.android.material:material:1.12.0"
+              implementation "dev.ffmpegkit-maintained:ffmpeg-kit-full:6.0.4"
+              implementation "com.microsoft.onnxruntime:onnxruntime-android:1.19.2"
+          }
+          EOF
+      - name: Download Whisper Medium
+        run: |
           mkdir -p SRTForgeOfflineV2/app/src/main/assets/models/nllb
           curl -L -o SRTForgeOfflineV2/app/src/main/assets/models/ggml-medium.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin
           ls -lh SRTForgeOfflineV2/app/src/main/assets/models/
@@ -20,7 +54,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-      - name: NDK
+      - name: Install NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.1.10909125" "cmake;3.22.1"
       - name: Build APK
         working-directory: SRTForgeOfflineV2
