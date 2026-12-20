@@ -5,11 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip and get whisper.cpp
+      - name: Unzip and fix
         run: |
           unzip -o SRTForgeOfflineV2.zip
+          sed -i '/enableUncompressedNativeLibs/d' SRTForgeOfflineV2/gradle.properties
           git clone --depth 1 https://github.com/ggml-org/whisper.cpp SRTForgeOfflineV2/app/src/main/cpp/whisper.cpp
-      - name: Download Whisper Medium and NLLB 1.3B
+      - name: Download models
         run: |
           mkdir -p SRTForgeOfflineV2/app/src/main/assets/models/nllb
           curl -L -o SRTForgeOfflineV2/app/src/main/assets/models/ggml-medium.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin
