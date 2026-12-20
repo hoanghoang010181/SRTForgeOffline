@@ -9,6 +9,7 @@ jobs:
         run: |
           unzip -o SRTForgeOffline.zip
           sed -i 's/com.arthenica:ffmpeg-kit-full:6.0-2/dev.ffmpegkit-maintained:ffmpeg-kit-full:6.0.4/' SRTForgeOffline/app/build.gradle
+          sed -i 's/long t=st.getTime()/long t=(long)st.getTime()/' SRTForgeOffline/app/src/main/java/com/srtforge/offline/MainActivity.java
           cat > SRTForgeOffline/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
